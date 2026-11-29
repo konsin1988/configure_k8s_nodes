@@ -1,0 +1,60 @@
+---
+- name: Generate Kubernetes bootstrap token
+  ansible.builtin.command:
+    cmd: >-
+      kubeadm token create
+      --ttl {{ kubernetes_bootstrap_token_ttl }}
+  register: kubernetes_bootstrap_token_result
+  changed_when: true
+  no_log: true
+
+- name: Store bootstrap token
+  ansible.builtin.set_fact:
+    kubernetes_bootstrap_token: "{{ kubernetes_bootstrap_token_result.stdout }}"
+  no_log: true 
+
+- name: Calculate Kubernetes CA certificate hash
+  ansible.builtin.shell:
+    cmd: |
+      set -o pipefail
+      openssl x509 -pubkey -in /etc/kubernetes/pki/ca.crt |
+      openssl rsa -pubin -outform DER 2>/dev/null |
+      openssl dgst -sha256 -hex |
+      awk '{print $2}'
+    executable: /bin/bash
+  register: kubernetes_ca_hash_result
+  changed_when: false
+
+- name: Store Kubernetes CA certificate hash
+  ansible.builtin.set_fact:
+    kubernetes_ca_cert_hash: "sha256:{{ kubernetes_ca_hash_result.stdout }}"
+
+
+- name: Upload Kubernetes control-plane certificates
+  ansible.builtin.command:
+    cmd: kubeadm init phase upload-certs --upload-certs
+  register: kubernetes_certificate_upload_result
+  changed_when: true
+  no_log: true 
+
+- name: Extract Kubernetes certificate key
+  ansible.builtin.set_fact:
+    kubernetes_certificate_key: >-
+      {{
+        (
+          kubernetes_certificate_upload_result.stdout_lines
+          | select('match', '^[a-fA-F0-9]{64}$')
+          | list
+          | first
+        ) | default('')
+      }}
+  no_log: true
+
+- name: Validate Kubernetes certificate key
+  ansible.builtin.assert:
+    that:
+      - kubernetes_certificate_key | length == 64
+      - kubernetes_certificate_key is match('^[a-fA-F0-9]{64}$')
+    fail_msg: >-
+      Failed to extract the Kubernetes certificate key.
+      Check the output of the kubeadm upload-certs command.

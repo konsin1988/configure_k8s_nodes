@@ -1,0 +1,13 @@
+---
+- name: Initialize primary Kubernetes control plane 
+  hosts: k8s_control_plane_primary 
+  become: true
+  gather_facts: false 
+
+  pre_tasks:
+    - name: Gather facts as SSH user
+      ansible.builtin.setup:
+      become: false
+
+  roles:
+    - k8s_control_plane_primary

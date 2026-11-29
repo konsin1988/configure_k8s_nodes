@@ -1,0 +1,31 @@
+---
+apiVersion: {{ kubernetes_kubeadm_api_version }}
+kind: InitConfiguration
+
+localAPIEndpoint:
+  advertiseAddress: "{{ kubernetes_node_ip }}"
+  bindPort: 6443
+
+nodeRegistration:
+  criSocket: "{{ kubernetes_cri_socket }}"
+  kubeletExtraArgs:
+    - name: node-ip
+      value: "{{ kubernetes_node_ip }}"
+
+---
+apiVersion: {{ kubernetes_kubeadm_api_version }}
+kind: ClusterConfiguration
+
+clusterName: kubernetes
+
+# Use a complete Kubernetes version, e.g. v1.37.0
+kubernetesVersion: "{{ kubernetes_kubeadm_version }}"
+
+controlPlaneEndpoint: "{{ kubernetes_control_plane_endpoint }}"
+
+networking:
+  podSubnet: "{{ kubernetes_pod_subnet }}"
+  serviceSubnet: "{{ kubernetes_service_subnet }}"
+
+apiServer:
+  certSANs: {{ kubernetes_api_server_cert_sans | to_json }}
