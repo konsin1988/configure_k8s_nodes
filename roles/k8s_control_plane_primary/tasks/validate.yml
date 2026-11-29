@@ -1,0 +1,31 @@
+---
+- name: Validate Kubernetes control-plane configuration
+  ansible.builtin.assert:
+    that:
+      - inventory_hostname == kubernetes_primary_control_plane
+      - kubernetes_version is match('^[0-9]+\.[0-9]+$')
+      - kubernetes_control_plane_endpoint | length > 0
+      - kubernetes_api_server_cert_sans | length > 0
+      - kubernetes_pod_subnet | length > 0
+      - kubernetes_service_subnet | length > 0
+      - kubernetes_cri_socket | length > 0
+    fail_msg: "Invalid Kubernetes control-plane configuration."
+    quiet: true
+
+- name: Check kubeadm availability
+  ansible.builtin.command:
+    cmd: kubeadm version -o short
+  changed_when: false
+  register: kubeadm_version_result
+
+- name: Check containerd socket
+  ansible.builtin.stat:
+    path: /run/containerd/containerd.sock
+  register: containerd_socket
+
+- name: Validate containerd socket
+  ansible.builtin.assert:
+    that:
+      - containerd_socket.stat.exists
+      - containerd_socket.stat.issock
+    fail_msg: "containerd socket is missing or is not a socket."

@@ -1,0 +1,12 @@
+---
+- name: Validate Kubernetes control-plane configuration
+  ansible.builtin.import_tasks: validate.yml
+
+- name: Initialize Kubernetes control plane
+  ansible.builtin.import_tasks: initialize.yml
+
+- name: Configure kubectl
+  ansible.builtin.import_tasks: configure_kubectl.yml
+
+- name: Retrieve Kubernetes join information
+  ansible.builtin.import_tasks: retrieve_join_information.yml

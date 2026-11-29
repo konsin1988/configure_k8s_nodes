@@ -1,0 +1,20 @@
+---
+# Kubernetes version
+kubernetes_version: "1.37"
+kubernetes_kubeadm_version: "v1.37.0"
+
+# Kubernetes networking
+kubernetes_pod_subnet: "192.168.0.0/16"
+kubernetes_service_subnet: "10.96.0.0/12"
+
+# Container runtime
+kubernetes_cri_socket: "unix:///run/containerd/containerd.sock"
+
+# kubeadm configuration API
+kubernetes_kubeadm_api_version: "kubeadm.k8s.io/v1beta4"
+
+# Bootstrap credentials
+kubernetes_bootstrap_token_ttl: "2h"
+
+# API server.
+kubernetes_api_server_port: 6443

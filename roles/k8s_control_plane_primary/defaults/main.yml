@@ -1,0 +1,14 @@
+---
+kubernetes_init_config_path: /etc/kubernetes
+kubernetes_admin_config_path: /etc/kubernetes/admin.conf
+kubernetes_kubeadm_config_path: /etc/kubernetes/kubeadm-config.yaml
+
+# Initialization
+kubernetes_init_upload_certs: true
+
+# Bootstrap token
+kubernetes_bootstrap_token_ttl: "2h"
+
+# kubectl configuration
+kubernetes_kubeconfig_directory: "{{ ansible_facts['env']['HOME'] }}/.kube"
+kubernetes_kubeconfig_path: "{{ kubernetes_kubeconfig_directory }}/config"
