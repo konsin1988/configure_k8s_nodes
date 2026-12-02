@@ -1,0 +1,9 @@
+---
+- name: Join control-plane nodes 
+  hosts: k8s_control_plane_secondary
+  become: true
+  gather_facts: false
+  serial: 1
+
+  roles:
+    - join_control_plane 

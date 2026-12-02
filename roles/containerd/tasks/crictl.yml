@@ -1,0 +1,40 @@
+---
+- name: Create temporary crictl download directory
+  ansible.builtin.tempfile:
+    state: directory
+    suffix: crictl
+  register: crictl_temp_dir
+
+- name: Download crictl archive
+  ansible.builtin.get_url:
+    url: "{{ crictl_download_base_url }}/{{ crictl_version }}/crictl-{{ crictl_version }}-linux-{{ crictl_arch }}.tar.gz"
+    dest: "{{ crictl_temp_dir.path }}/crictl.tar.gz"
+    mode: "0644"
+
+- name: Install crictl binary
+  ansible.builtin.unarchive:
+    src: "{{ crictl_temp_dir.path }}/crictl.tar.gz"
+    dest: /usr/local/bin
+    remote_src: true
+    creates: /usr/local/bin/crictl
+
+- name: Set crictl binary permissions
+  ansible.builtin.file:
+    path: /usr/local/bin/crictl
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Remove temporary crictl download directory
+  ansible.builtin.file:
+    path: "{{ crictl_temp_dir.path }}"
+    state: absent
+
+- name: Configure crictl
+  ansible.builtin.template:
+    src: crictl.yaml.j2
+    dest: /etc/crictl.yaml
+    owner: root
+    group: root
+    mode: "0644"
+

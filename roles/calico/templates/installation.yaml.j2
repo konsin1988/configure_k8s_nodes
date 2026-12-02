@@ -1,0 +1,17 @@
+---
+apiVersion: operator.tigera.io/v1
+kind: Installation
+metadata:
+  name: default
+spec:
+  calicoNetwork:
+    bgp: {{ calico_bgp }}
+
+    nodeAddressAutodetectionV4:
+      kubernetes: {{ calico_node_address_autodetection }}
+
+    ipPools:
+      - cidr: {{ calico_pod_subnet }}
+        encapsulation: {{ calico_network_backend }}
+        natOutgoing: Enabled
+        nodeSelector: all()

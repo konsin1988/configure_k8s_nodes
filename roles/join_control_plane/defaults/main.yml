@@ -1,0 +1,3 @@
+---
+# Temporary kubeadm join configuration
+kubernetes_join_config_path: /etc/kubernetes/kubeadm-join-config.yaml

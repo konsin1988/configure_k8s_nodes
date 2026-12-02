@@ -1,0 +1,86 @@
+---
+- name: Install Calico CRDs
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - apply
+      - --server-side
+      - --force-conflicts
+      - -f
+      - "https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests/v3_projectcalico_org.yaml"
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  register: calico_crds
+  changed_when: "'created' in calico_crds.stdout or 'configured' in calico_crds.stdout"
+
+- name: Install Tigera Operator
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - apply
+      - -f
+      - "https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests/tigera-operator.yaml"
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  register: calico_operator
+  changed_when: "'created' in calico_operator.stdout or 'configured' in calico_operator.stdout"
+
+- name: Wait for Tigera Operator
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - rollout
+      - status
+      - deployment/tigera-operator
+      - -n
+      - tigera-operator
+      - "--timeout={{ calico_install_timeout }}"
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  changed_when: false
+
+- name: Configure Calico installation
+  ansible.builtin.template:
+    src: installation.yaml.j2
+    dest: /etc/kubernetes/calico-installation.yaml
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Apply Calico installation configuration
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - apply
+      - -f
+      - /etc/kubernetes/calico-installation.yaml
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  register: calico_installation
+  changed_when: "'created' in calico_installation.stdout or 'configured' in calico_installation.stdout"
+
+- name: Wait for Calico node DaemonSet
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - rollout
+      - status
+      - daemonset/calico-node
+      - -n
+      - calico-system
+      - "--timeout={{ calico_install_timeout }}"
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  changed_when: false
+
+- name: Wait for primary control-plane node
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - wait
+      - "--for=condition=Ready"
+      - "node/{{ inventory_hostname }}"
+      - "--timeout={{ calico_install_timeout }}"
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  changed_when: false

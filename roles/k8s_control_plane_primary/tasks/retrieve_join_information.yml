@@ -6,12 +6,12 @@
       --ttl {{ kubernetes_bootstrap_token_ttl }}
   register: kubernetes_bootstrap_token_result
   changed_when: true
-  no_log: true
+  no_log: false 
 
 - name: Store bootstrap token
   ansible.builtin.set_fact:
     kubernetes_bootstrap_token: "{{ kubernetes_bootstrap_token_result.stdout }}"
-  no_log: true 
+  no_log: false 
 
 - name: Calculate Kubernetes CA certificate hash
   ansible.builtin.shell:
@@ -35,7 +35,7 @@
     cmd: kubeadm init phase upload-certs --upload-certs
   register: kubernetes_certificate_upload_result
   changed_when: true
-  no_log: true 
+  no_log: false 
 
 - name: Extract Kubernetes certificate key
   ansible.builtin.set_fact:
@@ -48,7 +48,7 @@
           | first
         ) | default('')
       }}
-  no_log: true
+  no_log: false 
 
 - name: Validate Kubernetes certificate key
   ansible.builtin.assert:
