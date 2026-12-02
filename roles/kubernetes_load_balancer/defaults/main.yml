@@ -15,3 +15,5 @@ keepalived_check_weight: -30
 
 haproxy_global_maxconn: 4096
 haproxy_backend_check_interval: "3s"
+
+haproxy_ip_nonlocal_bind: true

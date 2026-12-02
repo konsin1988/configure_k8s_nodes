@@ -53,3 +53,18 @@
       - containerd_config_dump.stdout is search('SystemdCgroup\\s*=\\s*true')
       - containerd_config_dump.stdout is search(containerd_sandbox_image)
 
+- name: Verify crictl installation
+  ansible.builtin.command:
+    argv:
+      - /usr/local/bin/crictl
+      - version
+  register: crictl_version_check
+  changed_when: false
+
+- name: Verify crictl can communicate with containerd
+  ansible.builtin.command:
+    argv:
+      - /usr/local/bin/crictl
+      - info
+  register: crictl_info
+  changed_when: false

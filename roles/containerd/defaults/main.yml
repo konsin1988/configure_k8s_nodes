@@ -31,3 +31,12 @@ containerd_architecture_map:
   x86_64: amd64
   aarch64: arm64
 
+# crictl
+crictl_version: "v1.34.0"
+crictl_arch: "amd64"
+crictl_download_base_url: "https://github.com/kubernetes-sigs/cri-tools/releases/download"
+
+crictl_runtime_endpoint: "unix:///run/containerd/containerd.sock"
+crictl_image_endpoint: "unix:///run/containerd/containerd.sock"
+crictl_timeout: 10
+crictl_debug: false

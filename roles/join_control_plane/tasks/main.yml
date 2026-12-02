@@ -1,0 +1,145 @@
+---
+- name: Prepare credentials for joining control-plane nodes
+  block:
+
+    - name: Generate bootstrap token
+      ansible.builtin.command:
+        argv: 
+          - kubeadm
+          - token
+          - create
+          - --ttl 
+          - "{{ kubernetes_bootstrap_token_ttl }}"
+      register: kubernetes_join_token_result
+      changed_when: true
+      no_log: true
+
+    - name: Generate certificate encryption key
+      ansible.builtin.command:
+        argv:
+          - kubeadm 
+          - certs
+          - certificate-key
+      register: kubernetes_certificate_key_result
+      changed_when: false
+      no_log: true
+
+    
+    - name: Upload control-plane certificates
+      ansible.builtin.command:
+        argv:
+          - kubeadm
+          - init
+          - phase
+          - upload-certs
+          - --upload-certs
+          - --certificate-key
+          - "{{ kubernetes_certificate_key_result.stdout | trim }}"
+      changed_when: true
+      no_log: true
+
+    - name: Calculate Kubernetes CA certificate hash
+      ansible.builtin.shell: |
+        set -o pipefail
+        openssl x509 \
+          -pubkey \
+          -in /etc/kubernetes/pki/ca.crt \
+          | openssl rsa \
+            -pubin \
+            -outform der 2>/dev/null \
+          | openssl dgst -sha256 \
+          | awk '{print "sha256:" $NF}'
+      args:
+        executable: /bin/bash
+      register: kubernetes_ca_cert_hash_result
+      changed_when: false
+
+  delegate_to: "{{ kubernetes_primary_control_plane }}"
+  run_once: true
+  become: true
+  no_log: true
+
+- name: Check whether this node is already a control-plane node 
+  ansible.builtin.stat:
+    path: /etc/kubernetes/manifests/kube-apiserver.yaml
+  register: kubernetes_api_server_manifest
+  become: true
+
+- name: Join secondary control-plane node
+  when: not kubernetes_api_server_manifest.stat.exists
+
+  block:
+    - name: Stop HAProxy before joining control-plane node
+      ansible.builtin.service:
+        name: haproxy
+        state: stopped
+
+    - name: Create kubeadm join configuration
+      ansible.builtin.template:
+        src: kubeadm-join-config.yaml.j2
+        dest: "{{ kubernetes_join_config_path }}"
+        owner: root
+        group: root
+        mode: "0600"
+      become: true
+      no_log: true
+      vars:
+        kubernetes_join_bootstrap_token: >-
+          {{ kubernetes_join_token_result.stdout | trim }}
+        kubernetes_join_certificate_key: >-
+          {{ kubernetes_certificate_key_result.stdout | trim }}
+        kubernetes_ca_cert_hash: >-
+          {{ kubernetes_ca_cert_hash_result.stdout | trim }}
+
+# -------------------------------------------------------
+    - name: Display generated kubeadm configuration
+      ansible.builtin.command:
+        cmd: cat {{ kubernetes_join_config_path }}
+      register: kubeadm_config_debug
+      changed_when: false
+      become: true
+      no_log: false
+    
+    - name: Print generated configuration
+      ansible.builtin.debug:
+        var: kubeadm_config_debug.stdout
+# ------------------------------------------------------
+
+    - name: Join kubernetes control-plane
+      ansible.builtin.command:
+        argv:
+          - kubeadm
+          - join
+          - --config
+          - "{{ kubernetes_join_config_path }}"
+      register: kubernetes_join_result
+      changed_when: true 
+      become: true
+
+    - name: Configure kube-apiserver bind address
+      ansible.builtin.lineinfile:
+        path: /etc/kubernetes/manifests/kube-apiserver.yaml
+        regexp: '^\s*- --bind-address='
+        line: "        - --bind-address={{ kubernetes_node_ip }}"
+        insertafter: '^\s*- kube-apiserver$'
+        backup: true
+
+    - name: Wait for kube-apiserver to listen on node IP
+      ansible.builtin.wait_for:
+        host: "{{ kubernetes_node_ip }}"
+        port: 6443
+        state: started
+        timeout: 180
+
+  always:
+    - name: Remove temporary kubeadm join configuration
+      ansible.builtin.file:
+        path: "{{ kubernetes_join_config_path }}"
+        state: absent
+      become: true
+
+    - name: Start HAProxy after control-plane configuration
+      ansible.builtin.service:
+        name: haproxy
+        state: started
+

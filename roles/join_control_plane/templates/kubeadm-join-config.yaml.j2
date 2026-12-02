@@ -1,0 +1,24 @@
+---
+apiVersion: {{ kubernetes_kubeadm_api_version }}
+kind: JoinConfiguration
+
+discovery:
+  bootstrapToken:
+    apiServerEndpoint: {{ kubernetes_control_plane_endpoint }}
+    token: {{ kubernetes_join_bootstrap_token }}
+    caCertHashes:
+      - {{ kubernetes_ca_cert_hash }}
+
+nodeRegistration:
+  name: {{ inventory_hostname }}
+  criSocket: {{ kubernetes_cri_socket }}
+  kubeletExtraArgs:
+    - name: node-ip
+      value: {{ kubernetes_node_ip | string }}
+
+controlPlane:
+  localAPIEndpoint:
+    advertiseAddress: {{ kubernetes_node_ip }}
+    bindPort: {{ kubernetes_api_server_port }}
+  certificateKey: {{ kubernetes_join_certificate_key }}
+

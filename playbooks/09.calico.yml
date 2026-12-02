@@ -1,0 +1,8 @@
+---
+- name: Install Kubernetes networking
+  hosts: k8s_control_plane_primary
+  become: true
+  gather_facts: false
+
+  roles:
+    - calico

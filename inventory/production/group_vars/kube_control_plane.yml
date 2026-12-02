@@ -3,8 +3,17 @@ kubernetes_primary_control_plane: clotho
 
 kubernetes_control_plane_endpoint: "k8s-api.home.arpa:6443"
 
-kubernetes_api_server_cert_sans:
-  - "k8s-api.home.arpa"
-  - "192.168.3.7"
+#kubernetes_api_server_cert_sans:
+#  - "k8s-api.home.arpa"
+#  - "192.168.3.7"
+
+kubernetes_api_server_cert_sans: >-
+  {{
+    groups['kube_control_plane']
+    | map('extract', hostvars, 'kubernetes_node_ip')
+    | list
+    +
+    [kubernetes_control_plane_endpoint.split(':')[0]]
+  }}
 
 kubernetes_init_upload_certs: true

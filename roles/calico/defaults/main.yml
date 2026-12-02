@@ -1,0 +1,18 @@
+---
+# Calico version
+calico_version: "v3.33.1"
+
+# Kubernetes networking
+calico_pod_subnet: "{{ kubernetes_pod_subnet }}"
+
+# Calico networking backend
+calico_network_backend: "VXLAN"
+
+# Disable BGP (VXLAN-only networking)
+calico_bgp: "Disabled"
+
+# Node IP autodetection
+calico_node_address_autodetection: "NodeInternalIP"
+
+# Installation timeout
+calico_install_timeout: "10m"

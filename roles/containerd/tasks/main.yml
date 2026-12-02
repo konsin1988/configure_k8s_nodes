@@ -5,10 +5,6 @@
 - name: Verify containerd package availability
   ansible.builtin.import_tasks: version.yml
 
-#- name: Refresh APT cache
-#  ansible.builtin.apt:
-#    update_cache: true
-
 - name: Install containerd
   ansible.builtin.import_tasks: install.yml
 
@@ -20,6 +16,9 @@
 
 - name: Configure containerd service
   ansible.builtin.import_tasks: service.yml
+
+- name: Install and configure crictl
+  ansible.builtin.import_tasks: crictl.yml
 
 - name: Validate containerd
   ansible.builtin.import_tasks: validate.yml
