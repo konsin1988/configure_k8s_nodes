@@ -1,0 +1,34 @@
+---
+- name: Wait for worker node registration
+  ansible.builtin.command:
+    cmd: >-
+      kubectl
+      --kubeconfig=/etc/kubernetes/admin.conf
+      get node {{ inventory_hostname }}
+      -o jsonpath='{.metadata.name}'
+  delegate_to: "{{ groups['k8s_control_plane_primary'][0] }}"
+  become: true
+  register: kubernetes_worker_registration
+  until: kubernetes_worker_registration.rc == 0
+  retries: "{{ kubernetes_worker_registration_retries }}"
+  delay: "{{ kubernetes_worker_registration_delay }}"
+  changed_when: false
+
+- name: Display worker registration
+  ansible.builtin.debug:
+    msg: >-
+      Worker {{ inventory_hostname }}
+      ({{ kubernetes_node_ip }})
+      successfully registered in Kubernetes.
+
+- name: Label worker node
+  ansible.builtin.command:
+    cmd: >-
+      kubectl 
+      --kubeconfig=/etc/kubernetes/admin.conf
+      label node {{ inventory_hostname }}
+      node-role.kubernetes.io/worker=
+      --overwrite
+  delegate_to: "{{ groups['k8s_control_plane_primary'][0] }}"
+  become: true
+  changed_when: false

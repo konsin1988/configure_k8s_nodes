@@ -1,4 +1,6 @@
 ---
+kubernetes_control_plane_endpoint: "k8s-api.home.arpa:6443"
+
 # Kubernetes version
 kubernetes_version: "1.37"
 kubernetes_kubeadm_version: "v1.37.0"

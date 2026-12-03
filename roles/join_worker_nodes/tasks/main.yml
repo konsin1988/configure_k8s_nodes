@@ -1,0 +1,12 @@
+---
+- name: Retrieve join information 
+  ansible.builtin.import_tasks: retrieve_join_information.yml
+
+- name: Validate worker configuration
+  ansible.builtin.import_tasks: validate.yml
+
+- name: Join worker to Kubernetes cluster
+  ansible.builtin.import_tasks: join.yml
+
+- name: Verify worker node
+  ansible.builtin.import_tasks: verify.yml
