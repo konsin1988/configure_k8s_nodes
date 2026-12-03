@@ -1,0 +1,17 @@
+---
+- name: Validate Kubernetes worker configuration
+  ansible.builtin.assert:
+    that:
+      - kubernetes_control_plane_endpoint is defined
+      - kubernetes_cri_socket is defined
+      - kubernetes_node_ip is defined
+      - groups['k8s_control_plane_primary'] | length > 0
+    fail_msg: "Kubernetes worker configuration is incomplete."
+
+- name: Validate Kubernetes join information
+  ansible.builtin.assert:
+    that:
+      - hostvars[groups['k8s_control_plane_primary'][0]].kubernetes_bootstrap_token is defined
+      - hostvars[groups['k8s_control_plane_primary'][0]].kubernetes_ca_cert_hash is defined
+    fail_msg: "Kubernetes join information is missing."
+  run_once: true

@@ -1,0 +1,38 @@
+---
+- name: Generate Kubernetes bootstrap token
+  ansible.builtin.command:
+    cmd: >-
+      kubeadm token create
+      --ttl {{ kubernetes_bootstrap_token_ttl }}
+  delegate_to: "{{ groups['k8s_control_plane_primary'][0] }}"
+  run_once: true
+  register: kubernetes_bootstrap_token_result
+  changed_when: true
+
+- name: Store Kubernetes bootstrap token
+  ansible.builtin.set_fact:
+    kubernetes_bootstrap_token: "{{ kubernetes_bootstrap_token_result.stdout }}"
+  delegate_to: "{{ groups['k8s_control_plane_primary'][0] }}"
+  delegate_facts: true
+  run_once: true
+
+- name: Calculate Kubernetes CA certificate hash
+  ansible.builtin.shell:
+    cmd: |
+      set -o pipefail
+      openssl x509 -pubkey -in /etc/kubernetes/pki/ca.crt |
+      openssl rsa -pubin -outform DER 2>/dev/null |
+      openssl dgst -sha256 -hex |
+      awk '{print $2}'
+    executable: /bin/bash
+  delegate_to: "{{ groups['k8s_control_plane_primary'][0] }}"
+  run_once: true
+  register: kubernetes_ca_hash_result
+  changed_when: false
+
+- name: Store Kubernetes CA certificate hash
+  ansible.builtin.set_fact:
+    kubernetes_ca_cert_hash: "sha256:{{ kubernetes_ca_hash_result.stdout }}"
+  delegate_to: "{{ groups['k8s_control_plane_primary'][0] }}"
+  delegate_facts: true
+  run_once: true

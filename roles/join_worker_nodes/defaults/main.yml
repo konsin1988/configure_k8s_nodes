@@ -1,0 +1,7 @@
+---
+# kubeadm join timeout
+kubernetes_worker_join_timeout: 300
+
+# Node registration timeout
+kubernetes_worker_registration_retries: 30
+kubernetes_worker_registration_delay: 10

@@ -1,0 +1,19 @@
+---
+- name: Check whether worker has already joined
+  ansible.builtin.stat:
+    path: /etc/kubernetes/kubelet.conf
+  register: kubernetes_worker_kubelet_config
+
+- name: Join worker to Kubernetes cluster
+  ansible.builtin.command:
+    cmd: >-
+      kubeadm join {{ kubernetes_control_plane_endpoint }}
+      --token {{ hostvars[groups['k8s_control_plane_primary'][0]].kubernetes_bootstrap_token }}
+      --discovery-token-ca-cert-hash {{ hostvars[groups['k8s_control_plane_primary'][0]].kubernetes_ca_cert_hash }}
+      --cri-socket {{ kubernetes_cri_socket }}
+      --node-name {{ inventory_hostname }}
+  when: not kubernetes_worker_kubelet_config.stat.exists
+  register: kubernetes_worker_join_result
+  changed_when: kubernetes_worker_join_result.rc == 0
+  async: "{{ kubernetes_worker_join_timeout }}"
+  poll: 10

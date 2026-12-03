@@ -1,7 +1,6 @@
 ---
 kubernetes_primary_control_plane: clotho
 
-kubernetes_control_plane_endpoint: "k8s-api.home.arpa:6443"
 
 #kubernetes_api_server_cert_sans:
 #  - "k8s-api.home.arpa"
