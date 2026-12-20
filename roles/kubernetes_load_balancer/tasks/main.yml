@@ -96,36 +96,3 @@
   ansible.builtin.debug:
     msg: "{{ inventory_hostname }} owns {{ kubernetes_api_vip }}"
   when: kubernetes_api_vip in vip_check.stdout
-
-
-#- name: Enable and start HAProxy
-#  ansible.builtin.systemd:
-#    name: haproxy
-#    enabled: true
-#    state: started
-#
-## 8. Restart HAProxy after VIP is available
-#- name: Restart HAProxy after VIP is available
-#  ansible.builtin.systemd:
-#    name: haproxy
-#    state: restarted
-#
-#- name: Check API VIP assignment
-#  ansible.builtin.command:
-#    argv:
-#      - ip
-#      - -4
-#      - addr
-#      - show
-#      - dev
-#      - "{{ keepalived_interface }}"
-#  register: vip_check
-#  changed_when: false
-#
-#- name: Report API VIP ownership
-#  ansible.builtin.debug:
-#    msg: "{{ inventory_hostname }} owns {{ kubernetes_api_vip }}"
-#  when: kubernetes_api_vip in vip_check.stdout
-#
-#- name: Apply pending service restarted 
-#  ansible.builtin.meta: flush_handlers
