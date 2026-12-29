@@ -138,6 +138,7 @@
 - name: Allow outbound connections to Container Registry (HTTPS / Custom port)
   ansible.builtin.iptables:
     chain: OUTPUT
+    action: insert
     protocol: tcp
     destination: "{{ item.0 }}"
     destination_port: "{{ item.1 }}"

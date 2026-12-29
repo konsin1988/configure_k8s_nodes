@@ -4,7 +4,7 @@ iptables_cluster_cidr: "10.0.0.0/8"
 iptables_pod_cidr: "192.168.0.0/16"    # Default Calico pod CIDR
 
 iptables_registry_cidr:
-  - "192.168.3.2/32"
+  - "10.10.30.2/32"
   - "0.0.0.0/0"
 
 # Calico networking mode: 'ipip', 'vxlan', or 'bgp'
